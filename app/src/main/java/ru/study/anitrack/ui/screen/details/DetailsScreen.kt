@@ -27,6 +27,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -179,6 +181,7 @@ private fun ScrimIconButton(onClick: () -> Unit, content: @Composable () -> Unit
 private fun DetailsContent(details: AnimeDetails, isTranslating: Boolean) {
     // Простое UI-состояние: переживает поворот через rememberSaveable.
     var synopsisExpanded by rememberSaveable { mutableStateOf(false) }
+    var genresExpanded by rememberSaveable { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier
@@ -191,16 +194,30 @@ private fun DetailsContent(details: AnimeDetails, isTranslating: Boolean) {
             Column(modifier = Modifier.padding(horizontal = 20.dp)) {
                 if (details.genres.isNotEmpty()) {
                     SectionTitle("Жанры")
+                    // Показываем первые жанры, остальные раскрываются по «+N».
+                    val visibleGenres = if (genresExpanded) {
+                        details.genres
+                    } else {
+                        details.genres.take(MAX_VISIBLE_GENRES)
+                    }
+                    val hiddenGenres = details.genres.size - visibleGenres.size
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        details.genres.take(MAX_VISIBLE_GENRES).forEach { genre ->
+                        visibleGenres.forEach { genre ->
                             GenreChip(text = genre)
                         }
-                        val hiddenGenres = details.genres.size - MAX_VISIBLE_GENRES
                         if (hiddenGenres > 0) {
-                            GenreChip(text = "+$hiddenGenres")
+                            GenreChip(
+                                text = "+$hiddenGenres",
+                                onClick = { genresExpanded = true }
+                            )
+                        } else if (genresExpanded && details.genres.size > MAX_VISIBLE_GENRES) {
+                            GenreChip(
+                                text = "Свернуть",
+                                onClick = { genresExpanded = false }
+                            )
                         }
                     }
                 }
@@ -246,7 +263,11 @@ private fun DetailsContent(details: AnimeDetails, isTranslating: Boolean) {
                             Text(
                                 text = synopsis,
                                 style = MaterialTheme.typography.bodyMedium,
-                                maxLines = if (synopsisExpanded) Int.MAX_VALUE else 8,
+                                maxLines = if (synopsisExpanded) {
+                                    Int.MAX_VALUE
+                                } else {
+                                    COLLAPSED_SYNOPSIS_LINES
+                                },
                                 overflow = TextOverflow.Ellipsis
                             )
                             if (synopsis.length > EXPANDABLE_SYNOPSIS_LENGTH) {
@@ -254,7 +275,16 @@ private fun DetailsContent(details: AnimeDetails, isTranslating: Boolean) {
                                     onClick = { synopsisExpanded = !synopsisExpanded },
                                     contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
                                 ) {
-                                    Text(if (synopsisExpanded) "Свернуть" else "Показать полностью")
+                                    Text(if (synopsisExpanded) "Свернуть" else "Подробнее")
+                                    Icon(
+                                        imageVector = if (synopsisExpanded) {
+                                            Icons.Default.KeyboardArrowUp
+                                        } else {
+                                            Icons.Default.KeyboardArrowDown
+                                        },
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
                                 }
                             }
                         }
@@ -361,17 +391,25 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun GenreChip(text: String) {
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.70f)
-    ) {
+private fun GenreChip(text: String, onClick: (() -> Unit)? = null) {
+    val content: @Composable () -> Unit = {
         Text(
             text = text,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onPrimaryContainer
         )
+    }
+    val shape = RoundedCornerShape(50)
+    val color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.70f)
+    if (onClick != null) {
+        Surface(onClick = onClick, shape = shape, color = color) {
+            content()
+        }
+    } else {
+        Surface(shape = shape, color = color) {
+            content()
+        }
     }
 }
 
@@ -438,5 +476,6 @@ private fun openUrl(context: Context, url: String) {
     }
 }
 
-private const val EXPANDABLE_SYNOPSIS_LENGTH = 220
+private const val EXPANDABLE_SYNOPSIS_LENGTH = 180
+private const val COLLAPSED_SYNOPSIS_LINES = 4
 private const val MAX_VISIBLE_GENRES = 8

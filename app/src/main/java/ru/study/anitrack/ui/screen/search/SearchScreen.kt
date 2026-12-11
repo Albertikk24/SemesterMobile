@@ -1,16 +1,20 @@
 package ru.study.anitrack.ui.screen.search
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -23,6 +27,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,6 +37,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ru.study.anitrack.domain.model.Genre
+import ru.study.anitrack.domain.model.GenreCatalog
 import ru.study.anitrack.ui.components.AnimeList
 import ru.study.anitrack.ui.components.ErrorSnackbar
 import ru.study.anitrack.ui.components.ErrorState
@@ -52,10 +59,18 @@ fun SearchScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
-            placeholder = { Text("Название аниме") },
+            placeholder = {
+                Text(
+                    if (state.selectedGenre != null) {
+                        "Название аниме (сбросит жанр)"
+                    } else {
+                        "Название аниме"
+                    }
+                )
+            },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             trailingIcon = {
-                if (state.query.isNotEmpty()) {
+                if (state.query.isNotEmpty() || state.selectedGenre != null) {
                     IconButton(onClick = { viewModel.onEvent(SearchEvent.ClearQuery) }) {
                         Icon(Icons.Default.Clear, contentDescription = "Очистить")
                     }
@@ -70,6 +85,10 @@ fun SearchScreen(
                 unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
             ),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)
+        )
+        GenreFilterRow(
+            selected = state.selectedGenre,
+            onSelect = { viewModel.onEvent(SearchEvent.SelectGenre(it)) }
         )
         Box(modifier = Modifier.weight(1f)) {
             SearchContent(
@@ -102,9 +121,73 @@ private fun SearchHeader() {
         )
         Spacer(Modifier.height(2.dp))
         Text(
-            text = "Каталог Kitsu — ищите по оригинальному названию",
+            text = "Ищите тайтлы по названию или выберите жанр",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/** Горизонтальный список жанров: тап по чипу запускает поиск по категории. */
+@Composable
+private fun GenreFilterRow(
+    selected: Genre?,
+    onSelect: (Genre) -> Unit
+) {
+    Column(modifier = Modifier.padding(top = 12.dp)) {
+        Text(
+            text = "Поиск по жанру",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
+        )
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(items = GenreCatalog.popular, key = { it.slug }) { genre ->
+                GenreFilterChip(
+                    genre = genre,
+                    selected = genre.slug == selected?.slug,
+                    onClick = { onSelect(genre) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GenreFilterChip(
+    genre: Genre,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(50),
+        color = if (selected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.surface
+        },
+        contentColor = if (selected) {
+            MaterialTheme.colorScheme.onPrimary
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        border = if (selected) {
+            null
+        } else {
+            BorderStroke(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+            )
+        }
+    ) {
+        Text(
+            text = genre.title,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+            style = MaterialTheme.typography.labelLarge
         )
     }
 }
@@ -128,23 +211,43 @@ private fun SearchContent(
             onRetry = onRetry
         )
 
-        state.items.isEmpty() && state.hasSearched -> Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = "Ничего не найдено",
-                style = MaterialTheme.typography.titleLarge
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = "Попробуйте другое название или оригинальное написание",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        state.items.isEmpty() && state.hasSearched -> NoResults(
+            genre = state.selectedGenre,
+            onSuggestionClick = onSuggestionClick
+        )
+
+        else -> AnimeList(items = state.items, onAnimeClick = onAnimeClick)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun NoResults(
+    genre: Genre?,
+    onSuggestionClick: (String) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = "Ничего не найдено",
+            style = MaterialTheme.typography.titleLarge
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = if (genre != null) {
+                "В жанре «${genre.title}» пока нет тайтлов — попробуйте другой жанр"
+            } else {
+                "Попробуйте другое название или оригинальное написание"
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (genre == null) {
             Spacer(Modifier.height(20.dp))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -158,8 +261,6 @@ private fun SearchContent(
                 }
             }
         }
-
-        else -> AnimeList(items = state.items, onAnimeClick = onAnimeClick)
     }
 }
 

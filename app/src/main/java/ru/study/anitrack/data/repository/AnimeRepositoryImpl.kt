@@ -69,8 +69,12 @@ class AnimeRepositoryImpl @Inject constructor(
             Log.d(LOG_TAG, "refreshTop: loading $listKey (force=$force)")
             loadList(listKey) {
                 api.getAnime(
-                    sort = if (filter == TopFilter.AIRING) SORT_AIRING else SORT_TOP_RATED,
-                    status = if (filter == TopFilter.AIRING) STATUS_CURRENT else null
+                    sort = if (filter == TopFilter.ALL_TIME) SORT_TOP_RATED else SORT_AIRING,
+                    status = when (filter) {
+                        TopFilter.ACTUAL, TopFilter.MONTH -> STATUS_CURRENT
+                        TopFilter.UPCOMING -> STATUS_UPCOMING
+                        TopFilter.ALL_TIME -> null
+                    }
                 )
             }
         }
@@ -78,6 +82,31 @@ class AnimeRepositoryImpl @Inject constructor(
     override fun observeSearch(query: String): Flow<List<AnimeSummary>> =
         dao.observeList(searchListKey(query))
             .map { entities -> entities.map { it.toSummary() } }
+
+    override fun observeGenre(genreSlug: String): Flow<List<AnimeSummary>> =
+        dao.observeList(genreListKey(genreSlug))
+            .map { entities -> entities.map { it.toSummary() } }
+
+    override suspend fun searchByGenre(genreSlug: String, force: Boolean): ApiResult<Unit> =
+        withContext(ioDispatcher) {
+            val slug = genreSlug.trim().lowercase()
+            if (slug.isBlank()) return@withContext ApiResult.Success(Unit)
+            val listKey = genreListKey(slug)
+            val isFresh = !CachePolicy.isExpired(
+                updatedAt = dao.getListUpdatedAt(listKey),
+                now = timeProvider.currentTimeMillis(),
+                ttlMillis = CachePolicy.LIST_TTL_MILLIS
+            )
+            if (isFresh && !force) {
+                return@withContext ApiResult.Success(Unit)
+            }
+            loadList(listKey) {
+                api.getAnime(
+                    sort = SORT_TOP_RATED,
+                    categories = slug
+                )
+            }
+        }
 
     override suspend fun search(query: String, force: Boolean): ApiResult<Unit> =
         withContext(ioDispatcher) {
@@ -288,12 +317,15 @@ class AnimeRepositoryImpl @Inject constructor(
 
     private fun searchListKey(query: String): String = "search:${query.trim().lowercase()}"
 
+    private fun genreListKey(genreSlug: String): String = "genre:${genreSlug.trim().lowercase()}"
+
     private companion object {
         const val LOG_TAG = "AniTrackRepo"
         const val MIN_SEARCH_LENGTH = 2
         const val SORT_AIRING = "-userCount"
         const val SORT_TOP_RATED = "-averageRating"
         const val STATUS_CURRENT = "current"
+        const val STATUS_UPCOMING = "upcoming"
         const val INCLUDED_CATEGORY_TYPE = "categories"
     }
 }

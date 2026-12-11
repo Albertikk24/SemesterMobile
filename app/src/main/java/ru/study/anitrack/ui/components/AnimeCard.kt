@@ -199,6 +199,84 @@ fun FeaturedAnimeCard(
     }
 }
 
+/**
+ * Компактная карточка для горизонтальных подборок главного экрана.
+ * Постер 2:3, рейтинг поверх, под ним название и год.
+ */
+@Composable
+fun AnimePosterCard(
+    anime: AnimeSummary,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .width(140.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(200.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.surfaceVariant,
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                        )
+                    )
+                )
+        ) {
+            AsyncImage(
+                model = anime.imageUrl ?: anime.largeImageUrl,
+                contentDescription = anime.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(64.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f))
+                        )
+                    )
+            )
+            anime.score?.let { score ->
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                ) {
+                    ScoreBadge(score = score)
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = anime.title,
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = 2,
+            minLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(Modifier.height(2.dp))
+        val meta = listOfNotNull(subtypeLabel(anime.subtype), anime.year?.toString())
+            .joinToString(" • ")
+        Text(
+            text = meta,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
 @Composable
 private fun Poster(
     imageUrl: String?,

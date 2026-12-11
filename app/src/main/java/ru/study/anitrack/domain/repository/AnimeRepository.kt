@@ -23,6 +23,12 @@ interface AnimeRepository {
 
     suspend fun search(query: String, force: Boolean = false): ApiResult<Unit>
 
+    /** Тайтлы выбранного жанра из кэша. */
+    fun observeGenre(genreSlug: String): Flow<List<AnimeSummary>>
+
+    /** Загружает с Kitsu тайтлы категории (поиск по жанру). */
+    suspend fun searchByGenre(genreSlug: String, force: Boolean = false): ApiResult<Unit>
+
     fun observeDetails(id: String): Flow<AnimeDetails?>
 
     suspend fun refreshDetails(id: String, force: Boolean = false): ApiResult<Unit>

@@ -1,6 +1,5 @@
 package ru.study.anitrack.ui.screen.top
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,14 +15,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -38,13 +37,15 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.study.anitrack.domain.model.AnimeSummary
 import ru.study.anitrack.domain.model.TopFilter
-import ru.study.anitrack.ui.components.AnimeCard
+import ru.study.anitrack.ui.components.AnimePosterCard
 import ru.study.anitrack.ui.components.EmptyState
 import ru.study.anitrack.ui.components.ErrorSnackbar
 import ru.study.anitrack.ui.components.ErrorState
-import ru.study.anitrack.ui.components.FeaturedAnimeCard
 import ru.study.anitrack.ui.components.SkeletonList
 
+/**
+ * Главный экран: четыре подборки, в каждой тайтлы идут слева направо.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TopScreen(
@@ -54,17 +55,13 @@ fun TopScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     Column(modifier = Modifier.fillMaxSize()) {
-        TopHeader()
-        TopFilterRow(
-            selected = state.filter,
-            onSelect = { viewModel.onEvent(TopEvent.SelectFilter(it)) }
-        )
+        HomeHeader()
         PullToRefreshBox(
             isRefreshing = state.isRefreshing,
             onRefresh = { viewModel.onEvent(TopEvent.Refresh) },
             modifier = Modifier.weight(1f)
         ) {
-            TopContent(
+            HomeContent(
                 state = state,
                 onAnimeClick = onAnimeClick,
                 onRetry = { viewModel.onEvent(TopEvent.Refresh) }
@@ -81,12 +78,12 @@ fun TopScreen(
 
 /** Кастомная шапка вместо TopAppBar: логотип-градиент и подпись. */
 @Composable
-private fun TopHeader() {
+private fun HomeHeader() {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 2.dp)
+            .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 10.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -104,7 +101,7 @@ private fun TopHeader() {
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.Star,
+                    imageVector = Icons.Default.Home,
                     contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(20.dp)
@@ -125,7 +122,7 @@ private fun TopHeader() {
         }
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "Аниме-каталог: топ, поиск и избранное",
+            text = "Аниме-каталог: подборки, поиск и избранное",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -133,101 +130,118 @@ private fun TopHeader() {
 }
 
 @Composable
-private fun TopContent(
+private fun HomeContent(
     state: TopUiState,
     onAnimeClick: (String) -> Unit,
     onRetry: () -> Unit
 ) {
     val error = state.error
     when {
-        state.isLoading && state.items.isEmpty() -> SkeletonList()
+        state.isLoading && state.isEmpty -> SkeletonList()
 
-        state.items.isEmpty() && error != null -> ErrorState(
+        state.isEmpty && error != null -> ErrorState(
             message = error,
             onRetry = onRetry
         )
 
-        state.items.isEmpty() -> EmptyState(
-            icon = Icons.Default.Star,
+        state.isEmpty -> EmptyState(
+            icon = Icons.Default.Home,
             title = "Пока пусто",
             message = "Потяните список вниз, чтобы загрузить данные"
         )
 
-        else -> TopList(items = state.items, onAnimeClick = onAnimeClick)
+        else -> HomeSections(sections = state.sections, onAnimeClick = onAnimeClick)
     }
 }
 
-/** Первое место — баннер, остальные — обычные карточки. */
+/** Вертикальный список подборок, внутри каждой — горизонтальная лента. */
 @Composable
-private fun TopList(
+private fun HomeSections(
+    sections: List<TopSection>,
+    onAnimeClick: (String) -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(22.dp)
+    ) {
+        items(items = sections, key = { it.filter.name }) { section ->
+            HomeSection(section = section, onAnimeClick = onAnimeClick)
+        }
+    }
+}
+
+@Composable
+private fun HomeSection(
+    section: TopSection,
+    onAnimeClick: (String) -> Unit
+) {
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = section.filter.label(),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.weight(1f)
+            )
+            if (section.items.isNotEmpty()) {
+                Text(
+                    text = titlesLabel(section.items.size),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        if (section.items.isEmpty()) {
+            Text(
+                text = "Скоро здесь появятся тайтлы",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 20.dp)
+            )
+        } else {
+            HorizontalAnimeRow(items = section.items, onAnimeClick = onAnimeClick)
+        }
+    }
+}
+
+@Composable
+private fun HorizontalAnimeRow(
     items: List<AnimeSummary>,
     onAnimeClick: (String) -> Unit
 ) {
-    val hero = items.first()
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item(key = "hero-${hero.id}") {
-            FeaturedAnimeCard(
-                anime = hero,
-                position = 1,
-                onClick = { onAnimeClick(hero.id) }
+        items(items = items, key = { it.id }) { anime ->
+            AnimePosterCard(
+                anime = anime,
+                onClick = { onAnimeClick(anime.id) }
             )
-        }
-        items(items = items.drop(1), key = { it.id }) { anime ->
-            AnimeCard(anime = anime, onClick = { onAnimeClick(anime.id) })
-        }
-    }
-}
-
-@Composable
-private fun TopFilterRow(
-    selected: TopFilter,
-    onSelect: (TopFilter) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        TopFilter.entries.forEach { filter ->
-            val isSelected = filter == selected
-            Surface(
-                onClick = { onSelect(filter) },
-                shape = RoundedCornerShape(50),
-                color = if (isSelected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.surface
-                },
-                contentColor = if (isSelected) {
-                    MaterialTheme.colorScheme.onPrimary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                border = if (isSelected) {
-                    null
-                } else {
-                    BorderStroke(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-                    )
-                }
-            ) {
-                Text(
-                    text = filter.label(),
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.labelLarge
-                )
-            }
         }
     }
 }
 
 private fun TopFilter.label(): String = when (this) {
-    TopFilter.AIRING -> "Сейчас выходит"
+    TopFilter.ACTUAL -> "Актуальное"
     TopFilter.ALL_TIME -> "За всё время"
+    TopFilter.MONTH -> "Аниме месяца"
+    TopFilter.UPCOMING -> "Анонсы"
+}
+
+private fun titlesLabel(count: Int): String {
+    val mod10 = count % 10
+    val mod100 = count % 100
+    val word = when {
+        mod10 == 1 && mod100 != 11 -> "тайтл"
+        mod10 in 2..4 && mod100 !in 12..14 -> "тайтла"
+        else -> "тайтлов"
+    }
+    return "$count $word"
 }

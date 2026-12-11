@@ -14,8 +14,8 @@ import ru.study.anitrack.data.remote.dto.KitsuSingleResponse
 interface KitsuApi {
 
     /**
-     * Универсальный список: используется и для топа (sort/status),
-     * и для поиска (text).
+     * Универсальный список: используется и для подборок (sort/status),
+     * и для поиска по названию (text), и для поиска по жанру (categories).
      */
     @GET("anime")
     suspend fun getAnime(
@@ -24,6 +24,7 @@ interface KitsuApi {
         @Query("sort") sort: String? = null,
         @Query("filter[status]") status: String? = null,
         @Query("filter[text]") text: String? = null,
+        @Query("filter[categories]") categories: String? = null,
         // Sparse fieldsets: списку не нужны описания, ответ в разы меньше.
         @Query("fields[anime]") fields: String = LIST_FIELDS
     ): KitsuListResponse
