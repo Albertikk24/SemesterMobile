@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -45,7 +45,7 @@ private data class BottomItem(
 )
 
 private val bottomItems = listOf(
-    BottomItem(TopRoute, "Топ", Icons.Default.Star),
+    BottomItem(TopRoute, "Главная", Icons.Default.Home),
     BottomItem(SearchRoute, "Поиск", Icons.Default.Search),
     BottomItem(FavoritesRoute, "Избранное", Icons.Default.Favorite)
 )

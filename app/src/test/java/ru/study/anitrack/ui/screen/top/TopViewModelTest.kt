@@ -1,6 +1,5 @@
 package ru.study.anitrack.ui.screen.top
 
-import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -47,8 +46,7 @@ class TopViewModelTest {
     @Test
     fun `items from repository are exposed in ui state`() = runTest(testDispatcher) {
         val viewModel = TopViewModel(
-            repository = FakeAnimeRepository(),
-            savedStateHandle = SavedStateHandle()
+            repository = FakeAnimeRepository()
         )
 
         // stateIn(WhileSubscribed) начинает работать только при подписке.
@@ -58,7 +56,8 @@ class TopViewModelTest {
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
-        assertEquals(2, state.items.size)
+        assertEquals(4, state.sections.size)
+        assertEquals(2, state.sections.first { it.filter == TopFilter.ACTUAL }.items.size)
         assertFalse(state.isLoading)
         assertNull(state.error)
 
@@ -99,6 +98,11 @@ private class FakeAnimeRepository : AnimeRepository {
     override fun observeSearch(query: String): Flow<List<AnimeSummary>> = flowOf(emptyList())
 
     override suspend fun search(query: String, force: Boolean): ApiResult<Unit> =
+        ApiResult.Success(Unit)
+
+    override fun observeGenre(genreSlug: String): Flow<List<AnimeSummary>> = flowOf(emptyList())
+
+    override suspend fun searchByGenre(genreSlug: String, force: Boolean): ApiResult<Unit> =
         ApiResult.Success(Unit)
 
     override fun observeDetails(id: String): Flow<AnimeDetails?> = flowOf(null)

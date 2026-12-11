@@ -1,55 +1,57 @@
 package ru.study.anitrack.ui.screen.top
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import ru.study.anitrack.core.ApiResult
+import ru.study.anitrack.domain.model.AnimeSummary
 import ru.study.anitrack.domain.model.TopFilter
 import ru.study.anitrack.domain.repository.AnimeRepository
 import javax.inject.Inject
 
 /**
  * ViewModel не знает про Retrofit и Room: только репозиторий.
- * Его задача — склеить несколько потоков в один UiState и обработать события.
- *
- * Фильтр хранится в SavedStateHandle, поэтому переживает и поворот экрана,
- * и восстановление процесса.
+ * Главный экран показывает четыре подборки, поэтому на каждую
+ * подписываемся отдельно и склеиваем их в один UiState.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class TopViewModel @Inject constructor(
-    private val repository: AnimeRepository,
-    private val savedStateHandle: SavedStateHandle
+    private val repository: AnimeRepository
 ) : ViewModel() {
-
-    private val filter: StateFlow<TopFilter> =
-        savedStateHandle.getStateFlow(KEY_FILTER, TopFilter.AIRING)
 
     private val isRefreshing = MutableStateFlow(false)
     private val error = MutableStateFlow<String?>(null)
     private val hasLoaded = MutableStateFlow(false)
 
+    /** Flow из Room для каждой подборки, в порядке TopFilter.entries. */
+    private val sectionFlows = TopFilter.entries.map { repository.observeTop(it) }
+
+    private val sectionsFlow = combine(sectionFlows) { lists ->
+        lists.map { it.toList() }
+    }
+
     val uiState: StateFlow<TopUiState> = combine(
-        filter.flatMapLatest { repository.observeTop(it) },
-        filter,
+        sectionsFlow,
         isRefreshing,
         error,
         hasLoaded
-    ) { items, currentFilter, refreshing, errorMessage, loaded ->
+    ) { lists: List<List<AnimeSummary>>, refreshing, errorMessage, loaded ->
         TopUiState(
-            items = items,
-            filter = currentFilter,
+            sections = TopFilter.entries.mapIndexed { index, filter ->
+                TopSection(filter = filter, items = lists.getOrElse(index) { emptyList() })
+            },
             // Скелетон только если данных действительно нет: кэш показываем сразу.
-            isLoading = !loaded && items.isEmpty(),
+            isLoading = !loaded && lists.all { it.isEmpty() },
             isRefreshing = refreshing,
             error = errorMessage
         )
@@ -66,31 +68,27 @@ class TopViewModel @Inject constructor(
     fun onEvent(event: TopEvent) {
         when (event) {
             is TopEvent.Refresh -> refresh(force = true)
-            is TopEvent.SelectFilter -> selectFilter(event.filter)
             is TopEvent.ErrorShown -> error.value = null
         }
-    }
-
-    private fun selectFilter(newFilter: TopFilter) {
-        if (newFilter == filter.value) return
-        savedStateHandle[KEY_FILTER] = newFilter
-        hasLoaded.value = false
-        error.value = null
-        refresh(force = false)
     }
 
     private fun refresh(force: Boolean) {
         viewModelScope.launch {
             isRefreshing.value = true
-            val result = repository.refreshTop(filter.value, force)
+            // Четыре подборки грузим параллельно, чтобы старт не растягивался.
+            val results = TopFilter.entries
+                .map { filter -> async { repository.refreshTop(filter, force) } }
+                .awaitAll()
             isRefreshing.value = false
             hasLoaded.value = true
-            error.value = (result as? ApiResult.Error)?.message
+            error.value = results
+                .filterIsInstance<ApiResult.Error>()
+                .firstOrNull()
+                ?.message
         }
     }
 
     private companion object {
-        const val KEY_FILTER = "top_filter"
         const val STOP_TIMEOUT_MILLIS = 5_000L
     }
 }
