@@ -209,10 +209,11 @@ fun AnimePosterCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Клип применяем только к постеру, а не ко всей колонке: иначе
+    // скруглённая маска обрезает первые буквы подписей под карточкой.
     Column(
         modifier = modifier
             .width(140.dp)
-            .clip(RoundedCornerShape(18.dp))
             .clickable(onClick = onClick)
     ) {
         Box(
@@ -262,7 +263,8 @@ fun AnimePosterCard(
             style = MaterialTheme.typography.titleSmall,
             maxLines = 2,
             minLines = 2,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 2.dp)
         )
         Spacer(Modifier.height(2.dp))
         val meta = listOfNotNull(subtypeLabel(anime.subtype), anime.year?.toString())
@@ -272,7 +274,8 @@ fun AnimePosterCard(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 2.dp)
         )
     }
 }

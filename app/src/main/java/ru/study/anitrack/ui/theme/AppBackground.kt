@@ -9,25 +9,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 /**
- * Общий фон приложения: вертикальный градиент от фиолетового к почти чёрному.
- * Рисуется один раз под всем NavHost, поэтому экраны не создают свои фоны
- * и не мигают белым при переходах.
+ * Общий фон приложения: вертикальный градиент.
+ * Цвета зависят от текущей темы, поэтому светлая схема не выглядит
+ * как тёмное пятно, а сохраняет мягкую лавандовую дымку.
  */
 @Composable
 fun AppBackground(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val topColor = if (isDark) GradientTop else GradientTopLight
+    val bottomColor = if (isDark) GradientBottom else GradientBottomLight
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    0f to GradientTop,
+                    0f to topColor,
                     0.32f to MaterialTheme.colorScheme.background,
-                    1f to GradientBottom
+                    1f to bottomColor
                 )
             ),
         content = content

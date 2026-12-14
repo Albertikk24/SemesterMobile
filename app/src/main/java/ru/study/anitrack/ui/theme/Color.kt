@@ -9,19 +9,26 @@ import androidx.compose.ui.graphics.Color
  * на глубоком фоне, а не на белом. Светлая схема оставлена как запасная.
  */
 
-// Светлая тема (не используется по умолчанию, но схема остаётся валидной)
+// Светлая тема: мягкий лавандовый фон и насыщенные акценты
 val PrimaryLight = Color(0xFF5B3DF5)
 val OnPrimaryLight = Color(0xFFFFFFFF)
 val PrimaryContainerLight = Color(0xFFE6DEFF)
 val OnPrimaryContainerLight = Color(0xFF1B0B6B)
-val SecondaryLight = Color(0xFFE0447C)
+val SecondaryLight = Color(0xFFC42F68)
 val OnSecondaryLight = Color(0xFFFFFFFF)
+val SecondaryContainerLight = Color(0xFFFFD9E2)
+val OnSecondaryContainerLight = Color(0xFF4A0E24)
+val TertiaryLight = Color(0xFF147A69)
+val OnTertiaryLight = Color(0xFFFFFFFF)
 val BackgroundLight = Color(0xFFFDFBFF)
 val OnBackgroundLight = Color(0xFF1C1B1F)
 val SurfaceLight = Color(0xFFFFFFFF)
-val SurfaceVariantLight = Color(0xFFE8E2F0)
+val OnSurfaceLight = Color(0xFF1C1B1F)
+val SurfaceVariantLight = Color(0xFFECE6F4)
 val OnSurfaceVariantLight = Color(0xFF49454F)
 val OutlineLight = Color(0xFF7A757F)
+val ErrorLight = Color(0xFFB3261E)
+val OnErrorLight = Color(0xFFFFFFFF)
 
 // Тёмная тема: фиолетовый акцент + коралловый для избранного + мятный для деталей
 val PrimaryDark = Color(0xFF9D8CFF)
@@ -47,3 +54,7 @@ val OnErrorDark = Color(0xFF3B0710)
 // Фоновый градиент: тёплый фиолетовый сверху -> почти чёрный снизу
 val GradientTop = Color(0xFF221638)
 val GradientBottom = Color(0xFF07060D)
+
+// Светлый вариант фона: лавандовая дымка сверху -> почти белый снизу
+val GradientTopLight = Color(0xFFEDE6FF)
+val GradientBottomLight = Color(0xFFF8F5FF)

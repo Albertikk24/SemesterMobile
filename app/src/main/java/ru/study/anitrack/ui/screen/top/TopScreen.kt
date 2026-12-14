@@ -42,6 +42,7 @@ import ru.study.anitrack.ui.components.EmptyState
 import ru.study.anitrack.ui.components.ErrorSnackbar
 import ru.study.anitrack.ui.components.ErrorState
 import ru.study.anitrack.ui.components.SkeletonList
+import ru.study.anitrack.ui.components.ThemeToggle
 
 /**
  * Главный экран: четыре подборки, в каждой тайтлы идут слева направо.
@@ -119,6 +120,8 @@ private fun HomeHeader() {
                     )
                 )
             )
+            Spacer(Modifier.weight(1f))
+            ThemeToggle()
         }
         Spacer(Modifier.height(4.dp))
         Text(

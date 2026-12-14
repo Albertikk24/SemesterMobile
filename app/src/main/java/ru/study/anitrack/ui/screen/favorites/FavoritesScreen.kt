@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -29,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.study.anitrack.ui.components.AnimeCard
 import ru.study.anitrack.ui.components.EmptyState
 import ru.study.anitrack.ui.components.SkeletonList
+import ru.study.anitrack.ui.components.ThemeToggle
 
 @Composable
 fun FavoritesScreen(
@@ -108,5 +110,7 @@ private fun FavoritesHeader(count: Int) {
                 tint = MaterialTheme.colorScheme.secondary
             )
         }
+        Spacer(Modifier.width(10.dp))
+        ThemeToggle()
     }
 }
