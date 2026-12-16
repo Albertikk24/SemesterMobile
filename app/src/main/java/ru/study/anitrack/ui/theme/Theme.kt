@@ -13,13 +13,19 @@ private val LightColors = lightColorScheme(
     onPrimaryContainer = OnPrimaryContainerLight,
     secondary = SecondaryLight,
     onSecondary = OnSecondaryLight,
+    secondaryContainer = SecondaryContainerLight,
+    onSecondaryContainer = OnSecondaryContainerLight,
+    tertiary = TertiaryLight,
+    onTertiary = OnTertiaryLight,
     background = BackgroundLight,
     onBackground = OnBackgroundLight,
     surface = SurfaceLight,
-    onSurface = OnBackgroundLight,
+    onSurface = OnSurfaceLight,
     surfaceVariant = SurfaceVariantLight,
     onSurfaceVariant = OnSurfaceVariantLight,
-    outline = OutlineLight
+    outline = OutlineLight,
+    error = ErrorLight,
+    onError = OnErrorLight
 )
 
 private val DarkColors = darkColorScheme(
@@ -45,9 +51,8 @@ private val DarkColors = darkColorScheme(
 )
 
 /**
- * Тема приложения. По умолчанию всегда тёмная: белый фон в каталоге
- * с постерами выглядит пусто, поэтому светлую схему не выбираем.
- * [darkTheme] оставлен параметром, чтобы её можно было включить при желании.
+ * Тема приложения. [darkTheme] переключается пользователем на главных экранах
+ * и сохраняется в SharedPreferences, поэтому выбор переживает перезапуск.
  */
 @Composable
 fun AniTrackTheme(
@@ -61,6 +66,6 @@ fun AniTrackTheme(
     )
 }
 
-/** Тёмная схема для превью и мест, где нужен isSystemInDarkTheme. */
+/** Системная тема — запасной вариант для превью. */
 @Composable
 fun rememberIsDarkTheme(): Boolean = isSystemInDarkTheme()

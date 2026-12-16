@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import ru.study.anitrack.core.ApiResult
 import ru.study.anitrack.domain.model.AnimeDetails
 import ru.study.anitrack.domain.model.AnimeSummary
+import ru.study.anitrack.domain.model.SearchSort
 import ru.study.anitrack.domain.model.TopFilter
 
 /**
@@ -19,15 +20,24 @@ interface AnimeRepository {
 
     suspend fun refreshTop(filter: TopFilter, force: Boolean = false): ApiResult<Unit>
 
-    fun observeSearch(query: String): Flow<List<AnimeSummary>>
+    fun observeSearch(query: String, sort: SearchSort): Flow<List<AnimeSummary>>
 
-    suspend fun search(query: String, force: Boolean = false): ApiResult<Unit>
+    suspend fun search(query: String, sort: SearchSort, force: Boolean = false): ApiResult<Unit>
 
     /** Тайтлы выбранного жанра из кэша. */
-    fun observeGenre(genreSlug: String): Flow<List<AnimeSummary>>
+    fun observeGenre(genreSlug: String, sort: SearchSort): Flow<List<AnimeSummary>>
 
     /** Загружает с Kitsu тайтлы категории (поиск по жанру). */
-    suspend fun searchByGenre(genreSlug: String, force: Boolean = false): ApiResult<Unit>
+    suspend fun searchByGenre(
+        genreSlug: String,
+        sort: SearchSort,
+        force: Boolean = false
+    ): ApiResult<Unit>
+
+    /** Подборка без текстового запроса и жанра — каталог с выбранной сортировкой. */
+    fun observeBrowse(sort: SearchSort): Flow<List<AnimeSummary>>
+
+    suspend fun refreshBrowse(sort: SearchSort, force: Boolean = false): ApiResult<Unit>
 
     fun observeDetails(id: String): Flow<AnimeDetails?>
 

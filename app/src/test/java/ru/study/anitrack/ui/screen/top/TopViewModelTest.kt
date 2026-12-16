@@ -21,6 +21,7 @@ import org.junit.Test
 import ru.study.anitrack.core.ApiResult
 import ru.study.anitrack.domain.model.AnimeDetails
 import ru.study.anitrack.domain.model.AnimeSummary
+import ru.study.anitrack.domain.model.SearchSort
 import ru.study.anitrack.domain.model.TopFilter
 import ru.study.anitrack.domain.repository.AnimeRepository
 
@@ -95,14 +96,24 @@ private class FakeAnimeRepository : AnimeRepository {
     override suspend fun refreshTop(filter: TopFilter, force: Boolean): ApiResult<Unit> =
         ApiResult.Success(Unit)
 
-    override fun observeSearch(query: String): Flow<List<AnimeSummary>> = flowOf(emptyList())
+    override fun observeSearch(query: String, sort: SearchSort): Flow<List<AnimeSummary>> =
+        flowOf(emptyList())
 
-    override suspend fun search(query: String, force: Boolean): ApiResult<Unit> =
+    override suspend fun search(query: String, sort: SearchSort, force: Boolean): ApiResult<Unit> =
         ApiResult.Success(Unit)
 
-    override fun observeGenre(genreSlug: String): Flow<List<AnimeSummary>> = flowOf(emptyList())
+    override fun observeGenre(genreSlug: String, sort: SearchSort): Flow<List<AnimeSummary>> =
+        flowOf(emptyList())
 
-    override suspend fun searchByGenre(genreSlug: String, force: Boolean): ApiResult<Unit> =
+    override suspend fun searchByGenre(
+        genreSlug: String,
+        sort: SearchSort,
+        force: Boolean
+    ): ApiResult<Unit> = ApiResult.Success(Unit)
+
+    override fun observeBrowse(sort: SearchSort): Flow<List<AnimeSummary>> = flowOf(emptyList())
+
+    override suspend fun refreshBrowse(sort: SearchSort, force: Boolean): ApiResult<Unit> =
         ApiResult.Success(Unit)
 
     override fun observeDetails(id: String): Flow<AnimeDetails?> = flowOf(null)

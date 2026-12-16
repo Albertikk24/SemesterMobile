@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Фон загрузочного экрана: ночное небо, луна, холмы, тории и силуэт
+    аниме-персонажа. На экране картинка дополнительно размывается,
+    поэтому важна общая композиция, а не мелкие детали.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="360dp"
+    android:height="640dp"
+    android:viewportWidth="1080"
+    android:viewportHeight="1920">
+
+    <!-- Ночное небо -->
+    <path android:pathData="M0,0h1080v1920h-1080z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="540"
+                android:startY="0"
+                android:endX="540"
+                android:endY="1920">
+                <item android:offset="0" android:color="#FF2C1D55" />
+                <item android:offset="0.52" android:color="#FF151029" />
+                <item android:offset="1" android:color="#FF07060D" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Ореол луны -->
+    <path android:pathData="M820,340m-210,0a210,210 0,1 1,420 0a210,210 0,1 1,-420 0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="820"
+                android:centerY="340"
+                android:gradientRadius="210">
+                <item android:offset="0" android:color="#CCFFE8B5" />
+                <item android:offset="0.42" android:color="#55FFD98A" />
+                <item android:offset="1" android:color="#00FFD98A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M820,340m-92,0a92,92 0,1 1,184 0a92,92 0,1 1,-184 0"
+        android:fillColor="#FFF7E1A8"
+        android:fillAlpha="0.92" />
+
+    <!-- Звёзды -->
+    <path android:pathData="M170,220m-6,0a6,6 0,1 1,12 0a6,6 0,1 1,-12 0" android:fillColor="#CCFFFFFF" />
+    <path android:pathData="M260,390m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" android:fillColor="#99FFFFFF" />
+    <path android:pathData="M420,180m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" android:fillColor="#B3FFFFFF" />
+    <path android:pathData="M560,300m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" android:fillColor="#80FFFFFF" />
+    <path android:pathData="M690,160m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" android:fillColor="#99FFFFFF" />
+    <path android:pathData="M930,500m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" android:fillColor="#B3FFFFFF" />
+    <path android:pathData="M120,520m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" android:fillColor="#80FFFFFF" />
+    <path android:pathData="M1010,250m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" android:fillColor="#99FFFFFF" />
+
+    <!-- Дальние холмы -->
+    <path
+        android:pathData="M0,1280 C190,1180 360,1250 540,1205 C760,1150 910,1265 1080,1180 L1080,1920 L0,1920 Z"
+        android:fillColor="#FF1A1430" />
+    <path
+        android:pathData="M0,1420 C230,1330 430,1410 640,1360 C830,1315 960,1410 1080,1360 L1080,1920 L0,1920 Z"
+        android:fillColor="#FF100C1E" />
+
+    <!-- Тории на холме -->
+    <group>
+        <path android:pathData="M742,1060 L782,1060 L794,1460 L754,1460 Z" android:fillColor="#FF090711" />
+        <path android:pathData="M978,1060 L1018,1060 L1006,1460 L966,1460 Z" android:fillColor="#FF090711" />
+        <path android:pathData="M700,1020 C812,986 948,986 1060,1020 L1060,1068 C948,1034 812,1034 700,1068 Z" android:fillColor="#FF090711" />
+        <path android:pathData="M726,1120 L1034,1120 L1034,1158 L726,1158 Z" android:fillColor="#FF090711" />
+        <path android:pathData="M852,1038 L908,1038 L908,1120 L852,1120 Z" android:fillColor="#FF090711" />
+    </group>
+
+    <!-- Силуэт аниме-девушки -->
+    <group>
+        <!-- Распущенные волосы -->
+        <path
+            android:pathData="M382,1080 C300,1130 250,1250 262,1380 C272,1490 322,1570 334,1660 L436,1660 C414,1560 408,1460 442,1370 C480,1265 492,1175 462,1105 Z"
+            android:fillColor="#FF0A0712" />
+        <!-- Голова -->
+        <path
+            android:pathData="M406,1032m-72,0a72,72 0,1 1,144 0a72,72 0,1 1,-144 0"
+            android:fillColor="#FF0A0712" />
+        <!-- Платье -->
+        <path
+            android:pathData="M342,1180 C382,1148 438,1148 478,1180 L520,1510 L566,1700 L270,1700 L316,1510 Z"
+            android:fillColor="#FF0A0712" />
+        <!-- Развевающийся шарф -->
+        <path
+            android:pathData="M356,1200 C300,1245 258,1330 214,1436 L258,1458 C302,1362 342,1298 394,1252 Z"
+            android:fillColor="#FF0A0712" />
+        <!-- Рука -->
+        <path
+            android:pathData="M462,1210 C500,1250 520,1320 526,1400 L492,1408 C486,1342 468,1290 438,1254 Z"
+            android:fillColor="#FF0A0712" />
+    </group>
+
+    <!-- Передний план: трава -->
+    <path
+        android:pathData="M0,1600 C120,1558 210,1625 320,1580 C440,1530 535,1625 660,1580 C790,1535 905,1625 1080,1570 L1080,1920 L0,1920 Z"
+        android:fillColor="#FF06050B" />
+</vector>

@@ -29,6 +29,7 @@ import ru.study.anitrack.data.remote.toEntity
 import ru.study.anitrack.di.IoDispatcher
 import ru.study.anitrack.domain.model.AnimeDetails
 import ru.study.anitrack.domain.model.AnimeSummary
+import ru.study.anitrack.domain.model.SearchSort
 import ru.study.anitrack.domain.model.TopFilter
 import ru.study.anitrack.domain.repository.AnimeRepository
 import javax.inject.Inject
@@ -79,52 +80,75 @@ class AnimeRepositoryImpl @Inject constructor(
             }
         }
 
-    override fun observeSearch(query: String): Flow<List<AnimeSummary>> =
-        dao.observeList(searchListKey(query))
+    override fun observeSearch(query: String, sort: SearchSort): Flow<List<AnimeSummary>> =
+        dao.observeList(searchListKey(query, sort))
             .map { entities -> entities.map { it.toSummary() } }
 
-    override fun observeGenre(genreSlug: String): Flow<List<AnimeSummary>> =
-        dao.observeList(genreListKey(genreSlug))
+    override fun observeGenre(genreSlug: String, sort: SearchSort): Flow<List<AnimeSummary>> =
+        dao.observeList(genreListKey(genreSlug, sort))
             .map { entities -> entities.map { it.toSummary() } }
 
-    override suspend fun searchByGenre(genreSlug: String, force: Boolean): ApiResult<Unit> =
+    override fun observeBrowse(sort: SearchSort): Flow<List<AnimeSummary>> =
+        dao.observeList(browseListKey(sort))
+            .map { entities -> entities.map { it.toSummary() } }
+
+    override suspend fun searchByGenre(
+        genreSlug: String,
+        sort: SearchSort,
+        force: Boolean
+    ): ApiResult<Unit> =
         withContext(ioDispatcher) {
             val slug = genreSlug.trim().lowercase()
             if (slug.isBlank()) return@withContext ApiResult.Success(Unit)
-            val listKey = genreListKey(slug)
-            val isFresh = !CachePolicy.isExpired(
-                updatedAt = dao.getListUpdatedAt(listKey),
-                now = timeProvider.currentTimeMillis(),
-                ttlMillis = CachePolicy.LIST_TTL_MILLIS
-            )
-            if (isFresh && !force) {
+            val listKey = genreListKey(slug, sort)
+            if (!force && isListFresh(listKey)) {
                 return@withContext ApiResult.Success(Unit)
             }
             loadList(listKey) {
                 api.getAnime(
-                    sort = SORT_TOP_RATED,
+                    sort = sort.apiSort,
                     categories = slug
                 )
             }
         }
 
-    override suspend fun search(query: String, force: Boolean): ApiResult<Unit> =
+    override suspend fun search(
+        query: String,
+        sort: SearchSort,
+        force: Boolean
+    ): ApiResult<Unit> =
         withContext(ioDispatcher) {
             val text = query.trim()
             if (text.length < MIN_SEARCH_LENGTH) {
                 return@withContext ApiResult.Success(Unit)
             }
-            val listKey = searchListKey(text)
-            val isFresh = !CachePolicy.isExpired(
-                updatedAt = dao.getListUpdatedAt(listKey),
-                now = timeProvider.currentTimeMillis(),
-                ttlMillis = CachePolicy.LIST_TTL_MILLIS
-            )
-            if (isFresh && !force) {
+            val listKey = searchListKey(text, sort)
+            if (!force && isListFresh(listKey)) {
                 return@withContext ApiResult.Success(Unit)
             }
-            loadList(listKey) { api.getAnime(text = text) }
+            loadList(listKey) {
+                api.getAnime(
+                    sort = sort.apiSort,
+                    text = text
+                )
+            }
         }
+
+    override suspend fun refreshBrowse(sort: SearchSort, force: Boolean): ApiResult<Unit> =
+        withContext(ioDispatcher) {
+            val listKey = browseListKey(sort)
+            if (!force && isListFresh(listKey)) {
+                return@withContext ApiResult.Success(Unit)
+            }
+            loadList(listKey) { api.getAnime(sort = sort.apiSort) }
+        }
+
+    /** Кэш списка свежий — сеть можно не дёргать. */
+    private suspend fun isListFresh(listKey: String): Boolean = !CachePolicy.isExpired(
+        updatedAt = dao.getListUpdatedAt(listKey),
+        now = timeProvider.currentTimeMillis(),
+        ttlMillis = CachePolicy.LIST_TTL_MILLIS
+    )
 
     override fun observeDetails(id: String): Flow<AnimeDetails?> = combine(
         dao.observeAnime(id),
@@ -315,9 +339,14 @@ class AnimeRepositoryImpl @Inject constructor(
 
     private fun topListKey(filter: TopFilter): String = "top:${filter.name}"
 
-    private fun searchListKey(query: String): String = "search:${query.trim().lowercase()}"
+    private fun searchListKey(query: String, sort: SearchSort): String =
+        "search:${query.trim().lowercase()}:${sort.name.lowercase()}"
 
-    private fun genreListKey(genreSlug: String): String = "genre:${genreSlug.trim().lowercase()}"
+    private fun genreListKey(genreSlug: String, sort: SearchSort): String =
+        "genre:${genreSlug.trim().lowercase()}:${sort.name.lowercase()}"
+
+    private fun browseListKey(sort: SearchSort): String =
+        "browse:${sort.name.lowercase()}"
 
     private companion object {
         const val LOG_TAG = "AniTrackRepo"
